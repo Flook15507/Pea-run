@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>คำนวณผลการทดสอบทางเทคนิค – มิเตอร์ดิจิตอล 1 เฟส / 3 เฟส</title>
+<meta name="claude:search" content="Thai-language stopwatch and calculator for field-testing single-phase and three-phase digital (static) energy meters. Enter the meter constant in Imp/kWh, press lap once per LED pulse, enter clamp meter readings (power factor, amps, volts, or kW directly), and read kW from pulse counting, kW from the clamp meter, and the percent error with a pass/fail check at ±2%. Cream card with a magenta summary panel, like a utility technical test form.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  color-scheme: light dark;
+  --bg:#d9d3dc; --card:#efebdc; --ink:#2b2730; --muted:#6c6671; --accent:#8a0f6b;
+  --btn:#74105a; --btn-ink:#ffffff; --field:#f7f4ea; --line:#cdc7b8; --bad:#b3261e; --warn:#8a5a00;
+  --pfield:#f6f2e6; --pink:#33262f; --pmuted:#8d8089; --pok:#14633a; --pbad:#a31f17;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#171116; --card:#272029; --ink:#f1ecf2; --muted:#a8a1ac; --accent:#e58bcc;
+    --btn:#8a1768; --btn-ink:#ffffff; --field:#1e181f; --line:#4a404d; --bad:#ff9a92; --warn:#f0c060;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#171116; --card:#272029; --ink:#f1ecf2; --muted:#a8a1ac; --accent:#e58bcc;
+  --btn:#8a1768; --btn-ink:#ffffff; --field:#1e181f; --line:#4a404d; --bad:#ff9a92; --warn:#f0c060;
+}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:inherit}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);
+  font:400 16px/1.5 "Noto Sans Thai","Noto Sans Thai UI",Tahoma,"Segoe UI",sans-serif;
+  display:flex;justify-content:center;align-items:flex-start;padding:20px 14px 40px}
+.card{width:100%;max-width:520px;background:var(--card);border-radius:26px;padding:28px 26px 0;overflow:hidden;
+  box-shadow:0 12px 40px rgba(40,10,35,.28)}
+h1{font-size:1.2rem;font-weight:700;margin:0 0 22px;line-height:1.35}
+.row{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:14px 0}
+.row label{flex:1 1 auto}
+.row .in{flex:0 0 46%}
+input{width:100%;font:inherit;color:var(--ink);background:var(--field);border:1px solid var(--line);
+  border-radius:14px;padding:9px 14px;box-shadow:inset 0 1px 3px rgba(0,0,0,.10)}
+input:focus-visible,button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+input::placeholder{color:var(--muted);opacity:.7}
+#time{font-size:clamp(3rem,15vw,4.6rem);font-weight:300;text-align:center;letter-spacing:.01em;
+  font-variant-numeric:tabular-nums;margin:10px 0 6px;line-height:1.1}
+.ctrl{display:flex;justify-content:space-between;align-items:center;padding:0 clamp(18px,10vw,72px);margin:6px 0 14px}
+.circle{width:78px;height:78px;border-radius:50%;font-family:inherit;font-weight:600;font-size:1rem;line-height:1;cursor:pointer;
+  border:1.5px solid var(--accent);transition:transform .08s}
+.circle:active{transform:scale(.95)}
+#bL{background:var(--btn);color:var(--btn-ink);border-color:var(--btn)}
+#bR{background:transparent;color:var(--accent)}
+#bR.run{border-color:var(--bad);color:var(--bad)}
+.hint{font-size:.82rem;color:var(--muted);text-align:center;margin:0 0 8px}
+#laps{list-style:none;margin:8px 0 0;padding:0;text-align:center;max-height:9.5em;overflow-y:auto;
+  font-variant-numeric:tabular-nums}
+#sum{text-align:center;font-weight:600;margin:6px 0 0;min-height:1.5em}
+#unc{text-align:center;font-size:.84rem;color:var(--muted);margin:2px 0 0;min-height:1.3em}
+#unc.warn{color:var(--warn)}
+h2{font-size:1rem;font-weight:700;color:var(--accent);margin:26px 0 4px}
+.grp{transition:opacity .15s}
+.grp.dim{opacity:.45}
+.or{display:flex;align-items:center;gap:12px;margin:14px 0;font-size:.9rem}
+.or::before,.or::after{content:"";flex:1;height:1.5px;background:var(--ink);opacity:.8}
+.panel{margin:28px -26px 0;padding:22px 26px 28px;color:#fff;
+  background:linear-gradient(160deg,#b4158f,#94077a);border-radius:22px 22px 0 0}
+.panel h2{color:#fff;margin:0 0 8px}
+.panel .row{margin:12px 0}
+.panel label{font-weight:600}
+output{display:block;flex:0 0 52%;min-height:44px;padding:9px 16px;border-radius:14px;
+  background:var(--pfield);color:var(--pink);font-variant-numeric:tabular-nums;
+  box-shadow:0 2px 6px rgba(0,0,0,.18)}
+output:empty::before{content:"–";color:var(--pmuted)}
+#st{display:block;text-align:right;font-weight:700;min-height:1.6em;margin-top:2px}
+#st span{display:inline-block;padding:3px 14px;border-radius:99px;background:#fff}
+#st .ok{color:var(--pok)} #st .no{color:var(--pbad)}
+#dir{text-align:right;font-size:.82rem;opacity:.92;min-height:1.3em}
+.seg{display:flex;margin:10px 0;border:1.5px solid var(--accent);border-radius:99px;overflow:hidden}
+.seg[hidden]{display:none}
+.seg label{flex:1;position:relative;text-align:center;cursor:pointer}
+.seg input{position:absolute;opacity:0;width:1px;height:1px;padding:0;border:0;box-shadow:none}
+.seg span{display:block;padding:7px 8px;font-size:.9rem;font-weight:600;color:var(--accent)}
+.seg input:checked+span{background:var(--btn);color:var(--btn-ink)}
+.seg input:focus-visible+span{outline:3px solid var(--accent);outline-offset:-3px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main class="card">
+  <h1>คำนวณผลการทดสอบทางเทคนิค</h1>
+
+  <div class="row">
+    <label for="k">ค่าคงที่มิเตอร์ (Imp/kWh)</label>
+    <div class="in"><input id="k" type="number" inputmode="decimal" min="0" step="any" placeholder="เช่น 1000"></div>
+  </div>
+
+  <div id="time" aria-live="off">00:00.00</div>
+  <div class="ctrl">
+    <button class="circle" id="bL" type="button">รีเซ็ต</button>
+    <button class="circle" id="bR" type="button">เริ่ม</button>
+  </div>
+  <p class="hint">กด “เริ่ม” ทันทีที่ไฟ LED kWh (ไม่ใช่ kVarh) กะพริบ เป็นจุดเริ่มต้น แล้วกด “นับพัลส์” (หรือกด Space) ทุกครั้งที่ไฟกะพริบอีก 1 ครั้ง</p>
+  <ul id="laps" aria-live="polite"></ul>
+  <p id="sum"></p>
+  <p id="unc"></p>
+
+  <h2>ค่าจาก clamp meter</h2>
+  <div class="seg" role="radiogroup" aria-label="ระบบไฟฟ้า">
+    <label><input type="radio" name="ph" value="1" checked><span>1 เฟส</span></label>
+    <label><input type="radio" name="ph" value="3"><span>3 เฟส</span></label>
+  </div>
+  <div class="seg" id="vmode" role="radiogroup" aria-label="ชนิดแรงดันที่วัด" hidden>
+    <label><input type="radio" name="vm" value="ll" checked><span>V ระหว่างสาย (L-L)</span></label>
+    <label><input type="radio" name="vm" value="ln"><span>V เฟส-นิวทรัล (L-N)</span></label>
+  </div>
+  <p class="hint" id="fh"></p>
+  <div class="grp" id="gA">
+    <div class="row"><label for="pf">Power factor</label><div class="in"><input id="pf" type="number" inputmode="decimal" min="0" max="1" step="any"></div></div>
+    <div class="row"><label for="amp">A</label><div class="in"><input id="amp" type="number" inputmode="decimal" min="0" step="any"></div></div>
+    <div class="row"><label for="volt">V</label><div class="in"><input id="volt" type="number" inputmode="decimal" min="0" step="any"></div></div>
+  </div>
+  <div class="or">หรือ</div>
+  <div class="grp" id="gB">
+    <div class="row"><label for="kw">kW</label><div class="in"><input id="kw" type="number" inputmode="decimal" min="0" step="any"></div></div>
+  </div>
+
+  <section class="panel" aria-live="polite">
+    <h2>สรุปผลการคำนวณ</h2>
+    <div class="row"><label>ค่าจาก ClampMeter (kW)</label><output id="oC"></output></div>
+    <div class="row"><label>ค่าจากการนับพัลส์ (kW)</label><output id="oR"></output></div>
+    <div class="row"><label>ค่าความคลาดเคลื่อน</label><output id="oE"></output></div>
+    <div id="st"></div>
+    <div id="dir"></div>
+  </section>
+</main>
+
+<script>
+(function(){
+  var $=function(i){return document.getElementById(i)};
+  var running=false, base=0, startAt=0, lastMark=0, laps=[], raf=0, src="amps";
+  var LIMIT=2; // เกณฑ์ความคลาดเคลื่อนสูงสุด ±2 %
+
+  function pad(n){return (n<10?"0":"")+n}
+  function fmt(ms){
+    var t=Math.floor(ms/10), cs=t%100, s=Math.floor(t/100)%60, m=Math.floor(t/6000);
+    return pad(m)+":"+pad(s)+"."+pad(cs);
+  }
+  function elapsed(){return running? base+performance.now()-startAt : base}
+  function tick(){ $("time").textContent=fmt(elapsed()); raf=requestAnimationFrame(tick) }
+  function num(id){var v=parseFloat($(id).value); return isFinite(v)?v:NaN}
+
+  function start(){
+    running=true; startAt=performance.now();
+    $("bR").textContent="หยุด"; $("bR").classList.add("run"); $("bL").textContent="นับพัลส์";
+    tick();
+  }
+  function stop(){
+    base+=performance.now()-startAt; running=false; cancelAnimationFrame(raf);
+    $("time").textContent=fmt(base);
+    $("bR").textContent="เริ่ม"; $("bR").classList.remove("run"); $("bL").textContent="รีเซ็ต";
+  }
+  function lap(){
+    var e=elapsed(); laps.push(e-lastMark); lastMark=e; renderLaps(); calc();
+  }
+  function reset(){
+    base=0; lastMark=0; laps=[]; $("time").textContent="00:00.00"; renderLaps(); calc();
+  }
+  function renderLaps(){
+    var ul=$("laps"); ul.innerHTML="";
+    laps.forEach(function(l,i){
+      var li=document.createElement("li"); li.textContent="Lap "+(i+1)+": "+fmt(l); ul.appendChild(li);
+    });
+    ul.scrollTop=ul.scrollHeight;
+    var n=laps.length, T=total();
+    $("sum").textContent=n? "รวม "+n+" พัลส์  "+fmt(T*1000)+"  (เฉลี่ย "+(T/n).toFixed(2)+" วินาที/พัลส์)" : "";
+    var u=$("unc");
+    if(n&&T>0){
+      var p=0.1/T*100;
+      u.textContent="ความคลาดเคลื่อนจากการกดจับเวลาโดยประมาณ ±"+p.toFixed(1)+" % (สมมติกดคลาด ±0.1 วินาที)"
+        +(p>1?" — ควรนับพัลส์ให้มากขึ้น ให้เวลารวมเกิน 10 วินาที":"");
+      u.className=p>1?"warn":"";
+    } else { u.textContent=""; u.className=""; }
+  }
+  function total(){return laps.reduce(function(a,b){return a+b},0)/1000}
+
+  function phase(){return document.querySelector('input[name="ph"]:checked').value}
+  function vmode(){return document.querySelector('input[name="vm"]:checked').value}
+  function phaseFactor(){ return phase()==="1" ? 1 : (vmode()==="ln" ? 3 : Math.sqrt(3)) }
+  function syncPhase(){
+    var three=phase()==="3";
+    $("vmode").hidden=!three;
+    $("fh").textContent=!three ? "1 เฟส: kW = V × A × PF ÷ 1000"
+      : (vmode()==="ll" ? "3 เฟส (โหลดสมดุล): kW = √3 × V(L-L) × A × PF ÷ 1000"
+                        : "3 เฟส (โหลดสมดุล): kW = 3 × V(L-N) × A × PF ÷ 1000");
+  }
+
+  function calc(){
+    var K=num("k"), n=laps.length, T=total(), pr=NaN, pc=NaN;
+    if(n>0&&T>0&&K>0) pr=3600*n/(T*K);               // kW = 3600·N / (t·K)
+    var pf=num("pf"), a=num("amp"), v=num("volt"), kw=num("kw");
+    if(src==="kw"){ if(kw>0) pc=kw }
+    else if(pf>0&&a>0&&v>0){ pc=v*a*pf/1000*phaseFactor() }         // kW = V·A·PF / 1000
+    var hasA=!isNaN(pf)||!isNaN(a)||!isNaN(v), hasB=!isNaN(kw);
+    $("gA").classList.toggle("dim",hasA&&hasB&&src==="kw");
+    $("gB").classList.toggle("dim",hasA&&hasB&&src!=="kw");
+    $("oC").textContent=isFinite(pc)?pc.toFixed(4):"";
+    $("oR").textContent=isFinite(pr)?pr.toFixed(4):"";
+    var oE=$("oE"), st=$("st"), dir=$("dir");
+    if(isFinite(pc)&&isFinite(pr)){
+      var e=(pr-pc)/pc*100, er=Math.round(e*100)/100, ok=Math.abs(er)<=LIMIT;
+      oE.textContent=(er>0?"+":er<0?"−":"")+Math.abs(er).toFixed(2)+" %";
+      st.innerHTML='<span class="'+(ok?"ok":"no")+'">'+(ok?"ผ่าน":"ไม่ผ่าน")+' — '+(ok?"อยู่ในเกณฑ์":"เกินเกณฑ์")+' ±'+LIMIT+' %</span>';
+      dir.textContent=er===0?"":(er>0?"มิเตอร์วัดสูงกว่าค่าจริง":"มิเตอร์วัดต่ำกว่าค่าจริง");
+    } else { oE.textContent=""; st.innerHTML=""; dir.textContent=""; }
+  }
+
+  function blurBtn(){ if(document.activeElement&&document.activeElement.tagName==="BUTTON") document.activeElement.blur() }
+  $("bR").addEventListener("click",function(){ running?stop():start(); blurBtn() });
+  $("bL").addEventListener("click",function(){ running?lap():reset(); blurBtn() });
+
+  ["pf","amp","volt"].forEach(function(id){$(id).addEventListener("input",function(){src="amps";calc()})});
+  $("kw").addEventListener("input",function(){src="kw";calc()});
+  $("k").addEventListener("input",calc);
+  document.querySelectorAll('input[name="ph"],input[name="vm"]').forEach(function(r){
+    r.addEventListener("change",function(){syncPhase();calc()});
+  });
+  syncPhase();
+
+  function typing(e){var t=e.target; return (t.tagName==="INPUT"&&t.type!=="radio")||t.tagName==="TEXTAREA"}
+  document.addEventListener("keydown",function(e){
+    if(e.code!=="Space"||typing(e)) return;
+    e.preventDefault(); if(e.repeat) return;
+    running?lap():start();
+  });
+  document.addEventListener("keyup",function(e){ if(e.code==="Space"&&!typing(e)) e.preventDefault() });
+
+  calc();
+})();
+</script>
+</body>
+</html>
