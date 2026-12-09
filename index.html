@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>คำนวณผลการทดสอบทางเทคนิค – มิเตอร์ดิจิตอล 1 เฟส / 3 เฟส</title>
-<meta name="claude:search" content="Thai-language stopwatch and calculator for field-testing single-phase and three-phase digital (static) energy meters. Enter the meter constant in Imp/kWh, press lap once per LED pulse, enter clamp meter readings (power factor, amps, volts, or kW directly), and read kW from pulse counting, kW from the clamp meter, and the percent error with a pass/fail check at ±2%. Cream card with a magenta summary panel, like a utility technical test form.">
+<meta name="claude:search" content="Thai-language stopwatch and calculator for field-testing single-phase and three-phase digital (static) energy meters. Enter the meter constant in Imp/kWh, press lap once per LED pulse, enter clamp meter readings (power factor, amps, volts, or kW directly), and read kW from pulse counting, kW from the clamp meter, and the percent error with a pass/fail check at ±2.5%. Cream card with a magenta summary panel, like a utility technical test form.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@300;400;600;700&display=swap" rel="stylesheet">
@@ -127,7 +127,7 @@ output:empty::before{content:"–";color:var(--pmuted)}
   <section class="panel" aria-live="polite">
     <h2>สรุปผลการคำนวณ</h2>
     <div class="row"><label>ค่าจาก ClampMeter (kW)</label><output id="oC"></output></div>
-    <div class="row"><label>ค่าจากการนับพัลส์ (kW)</label><output id="oR"></output></div>
+    <div class="row"><label>จำนวนรอบ</label><output id="oR"></output></div>
     <div class="row"><label>ค่าความคลาดเคลื่อน</label><output id="oE"></output></div>
     <div id="st"></div>
     <div id="dir"></div>
@@ -138,7 +138,7 @@ output:empty::before{content:"–";color:var(--pmuted)}
 (function(){
   var $=function(i){return document.getElementById(i)};
   var running=false, base=0, startAt=0, lastMark=0, laps=[], raf=0, src="amps";
-  var LIMIT=2; // เกณฑ์ความคลาดเคลื่อนสูงสุด ±2 %
+  var LIMIT=2.5; // เกณฑ์ความคลาดเคลื่อนสูงสุด ±2.5 %
 
   function pad(n){return (n<10?"0":"")+n}
   function fmt(ms){
@@ -204,13 +204,13 @@ output:empty::before{content:"–";color:var(--pmuted)}
     $("gA").classList.toggle("dim",hasA&&hasB&&src==="kw");
     $("gB").classList.toggle("dim",hasA&&hasB&&src!=="kw");
     $("oC").textContent=isFinite(pc)?pc.toFixed(4):"";
-    $("oR").textContent=isFinite(pr)?pr.toFixed(4):"";
+    $("oR").textContent=n>0?n+" รอบ":"";
     var oE=$("oE"), st=$("st"), dir=$("dir");
     if(isFinite(pc)&&isFinite(pr)){
       var e=(pr-pc)/pc*100, er=Math.round(e*100)/100, ok=Math.abs(er)<=LIMIT;
       oE.textContent=(er>0?"+":er<0?"−":"")+Math.abs(er).toFixed(2)+" %";
       st.innerHTML='<span class="'+(ok?"ok":"no")+'">'+(ok?"ผ่าน":"ไม่ผ่าน")+' — '+(ok?"อยู่ในเกณฑ์":"เกินเกณฑ์")+' ±'+LIMIT+' %</span>';
-      dir.textContent=er===0?"":(er>0?"มิเตอร์วัดสูงกว่าค่าจริง":"มิเตอร์วัดต่ำกว่าค่าจริง");
+      dir.textContent="ค่าจากการนับ "+pr.toFixed(4)+" kW"+(er===0?"":" · "+(er>0?"มิเตอร์วัดสูงกว่าค่าจริง":"มิเตอร์วัดต่ำกว่าค่าจริง"));
     } else { oE.textContent=""; st.innerHTML=""; dir.textContent=""; }
   }
 
