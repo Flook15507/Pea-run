@@ -127,7 +127,7 @@ output:empty::before{content:"–";color:var(--pmuted)}
   <section class="panel" aria-live="polite">
     <h2>สรุปผลการคำนวณ</h2>
     <div class="row"><label>ค่าจาก ClampMeter (kW)</label><output id="oC"></output></div>
-    <div class="row"><label>จำนวนรอบ</label><output id="oR"></output></div>
+    <div class="row"><label>จำนวนรอบ (kW)</label><output id="oR"></output></div>
     <div class="row"><label>ค่าความคลาดเคลื่อน</label><output id="oE"></output></div>
     <div id="st"></div>
     <div id="dir"></div>
@@ -204,13 +204,13 @@ output:empty::before{content:"–";color:var(--pmuted)}
     $("gA").classList.toggle("dim",hasA&&hasB&&src==="kw");
     $("gB").classList.toggle("dim",hasA&&hasB&&src!=="kw");
     $("oC").textContent=isFinite(pc)?pc.toFixed(4):"";
-    $("oR").textContent=n>0?n+" รอบ":"";
+    $("oR").textContent=isFinite(pr)?pr.toFixed(4):"";
     var oE=$("oE"), st=$("st"), dir=$("dir");
     if(isFinite(pc)&&isFinite(pr)){
       var e=(pr-pc)/pc*100, er=Math.round(e*100)/100, ok=Math.abs(er)<=LIMIT;
       oE.textContent=(er>0?"+":er<0?"−":"")+Math.abs(er).toFixed(2)+" %";
       st.innerHTML='<span class="'+(ok?"ok":"no")+'">'+(ok?"ผ่าน":"ไม่ผ่าน")+' — '+(ok?"อยู่ในเกณฑ์":"เกินเกณฑ์")+' ±'+LIMIT+' %</span>';
-      dir.textContent="ค่าจากการนับ "+pr.toFixed(4)+" kW"+(er===0?"":" · "+(er>0?"มิเตอร์วัดสูงกว่าค่าจริง":"มิเตอร์วัดต่ำกว่าค่าจริง"));
+      dir.textContent=er===0?"":(er>0?"มิเตอร์วัดสูงกว่าค่าจริง":"มิเตอร์วัดต่ำกว่าค่าจริง");
     } else { oE.textContent=""; st.innerHTML=""; dir.textContent=""; }
   }
 
